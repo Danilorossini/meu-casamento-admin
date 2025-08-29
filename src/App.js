@@ -1,19 +1,16 @@
-// src/App.js - PAINEL DO ADMINISTRADOR (Versão com Dashboard Financeiro)
+// src/App.js - PAINEL DO ADMINISTRADOR (Versão Corrigida)
 
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-// NOVO: Importar componentes do Recharts para o gráfico
+import api from './api/api'; // CORRIGIDO: O caminho agora corresponde à sua estrutura de pastas
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import './App.css';
 
 
-// --- NOVO: Componente para o Dashboard Financeiro ---
+// --- Componente para o Dashboard Financeiro ---
 function FinanceiroManager() {
   const [relatorio, setRelatorio] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  // Estados para os filtros de data
   const [dataInicio, setDataInicio] = useState(() => {
     const date = new Date();
     date.setDate(date.getDate() - 30);
@@ -21,11 +18,11 @@ function FinanceiroManager() {
   });
   const [dataFim, setDataFim] = useState(() => new Date().toISOString().split('T')[0]);
 
-  // Função para buscar o relatório da API com base nas datas
   const buscarRelatorio = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`http://localhost:3001/api/admin/relatorio-financeiro`, {
+      // CORRIGIDO: Removida a URL completa, usando apenas o endpoint
+      const response = await api.get(`/admin/relatorio-financeiro`, {
         params: {
           data_inicio: dataInicio,
           data_fim: dataFim
@@ -40,7 +37,6 @@ function FinanceiroManager() {
     }
   };
 
-  // Busca o relatório quando as datas mudam
   useEffect(() => {
     buscarRelatorio();
   }, [dataInicio, dataFim]);
@@ -50,7 +46,6 @@ function FinanceiroManager() {
 
   return (
     <div>
-      {/* Filtros de Período */}
       <div className="form-container">
         <h3>Filtrar por Período</h3>
         <div className="filtro-periodo">
@@ -64,8 +59,6 @@ function FinanceiroManager() {
           </div>
         </div>
       </div>
-
-      {/* Cartões de Resumo */}
       {relatorio && (
         <>
           <div className="cards-resumo">
@@ -82,8 +75,6 @@ function FinanceiroManager() {
               <p>{relatorio.cadastros_manuais}</p>
             </div>
           </div>
-
-          {/* Gráfico de Vendas */}
           <div className="grafico-container">
             <h3>Vendas por Plano</h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -121,9 +112,10 @@ function ClientesManager() {
   const fetchData = async () => {
     try {
       setLoading(true);
+      // CORRIGIDO: Removida a URL completa
       const [resCasais, resPlanos] = await Promise.all([
-        axios.get('http://localhost:3001/api/admin/casais'),
-        axios.get('http://localhost:3001/api/admin/planos')
+        api.get('/admin/casais'),
+        api.get('/admin/planos')
       ]);
       setCasais(resCasais.data);
       setPlanos(resPlanos.data);
@@ -140,7 +132,8 @@ function ClientesManager() {
 
   const handlePlanoChange = async (casalId, novoPlanoId) => {
     try {
-      await axios.put(`http://localhost:3001/api/admin/casais/${casalId}/plano`, { plano_id: novoPlanoId });
+      // CORRIGIDO: Removida a URL completa
+      await api.put(`/admin/casais/${casalId}/plano`, { plano_id: novoPlanoId });
       fetchData();
     } catch (err) {
       alert('Erro ao atualizar o plano do cliente.');
@@ -159,7 +152,8 @@ function ClientesManager() {
       return;
     }
     try {
-      await axios.post('http://localhost:3001/api/admin/casais', novoCliente);
+      // CORRIGIDO: Removida a URL completa
+      await api.post('/admin/casais', novoCliente);
       alert('Cliente criado com sucesso!');
       setNovoCliente({ nome_completo: '', email: '', senha: '', plano_id: '' });
       fetchData();
@@ -168,7 +162,6 @@ function ClientesManager() {
       alert(errorMessage);
     }
   };
-
 
   if (loading) return <p>A carregar clientes e planos...</p>;
   if (error) return <p style={{ color: 'red' }}>{error}</p>;
@@ -230,7 +223,7 @@ function ClientesManager() {
   );
 }
 
-// --- Componente para Gerir os Planos (sem alterações) ---
+// --- Componente para Gerir os Planos ---
 function PlanosManager() {
   const [planos, setPlanos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -241,7 +234,8 @@ function PlanosManager() {
   const buscarPlanos = async () => {
     try {
       setLoading(true);
-      const response = await axios.get('http://localhost:3001/api/admin/planos');
+      // CORRIGIDO: Removida a URL completa
+      const response = await api.get('/admin/planos');
       setPlanos(response.data);
     } catch (err) {
       setError("Não foi possível carregar os planos.");
@@ -269,9 +263,11 @@ function PlanosManager() {
 
     try {
       if (editId) {
-        await axios.put(`http://localhost:3001/api/admin/planos/${editId}`, dataToSend);
+        // CORRIGIDO: Removida a URL completa
+        await api.put(`/admin/planos/${editId}`, dataToSend);
       } else {
-        await axios.post('http://localhost:3001/api/admin/planos', dataToSend);
+        // CORRIGIDO: Removida a URL completa
+        await api.post('/admin/planos', dataToSend);
       }
       resetForm();
       buscarPlanos();
@@ -294,7 +290,8 @@ function PlanosManager() {
   const handleDelete = async (id) => {
     if (window.confirm('Tem a certeza que deseja apagar este plano?')) {
       try {
-        await axios.delete(`http://localhost:3001/api/admin/planos/${id}`);
+        // CORRIGIDO: Removida a URL completa
+        await api.delete(`/admin/planos/${id}`);
         buscarPlanos();
       } catch (err) {
         alert('Erro ao apagar o plano.');
@@ -360,9 +357,9 @@ function PlanosManager() {
 }
 
 
-// --- Componente do Painel de Admin (agora com abas) ---
+// --- Componente do Painel de Admin ---
 function PainelAdmin({ onLogout }) {
-  const [view, setView] = useState('clientes'); // 'clientes', 'planos' ou 'financeiro'
+  const [view, setView] = useState('clientes');
 
   return (
     <div className="admin-panel">
@@ -384,7 +381,7 @@ function PainelAdmin({ onLogout }) {
   );
 }
 
-// --- Componente do Formulário de Login do Admin (sem alterações) ---
+// --- Componente do Formulário de Login do Admin ---
 function AdminLoginForm({ onLoginSuccess }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -394,15 +391,18 @@ function AdminLoginForm({ onLoginSuccess }) {
     event.preventDefault();
     setError('');
     try {
-      const response = await axios.post('http://localhost:3001/api/login', {
+      // CORRIGIDO: Removida a URL completa
+      const response = await api.post('/login', {
         email: email,
         senha: password,
       });
 
       if (response.data.is_admin) {
         const token = response.data.token;
+        // CORRIGIDO: Usando a chave correta
         localStorage.setItem('admin_token', token);
-        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+        // REMOVIDO: A linha abaixo é agora desnecessária, o interceptor trata disto
+        // api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
         onLoginSuccess();
       } else {
         setError('Acesso negado. Esta área é apenas para administradores.');
@@ -433,14 +433,14 @@ function AdminLoginForm({ onLoginSuccess }) {
 }
 
 
-// --- Componente Principal da Aplicação Admin (sem alterações) ---
+// --- Componente Principal da Aplicação Admin ---
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
+  // CORRIGIDO: A verificação inicial agora é mais simples
   useEffect(() => {
     const token = localStorage.getItem('admin_token');
     if (token) {
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       setIsLoggedIn(true);
     }
   }, []);
@@ -450,8 +450,8 @@ function App() {
   };
 
   const handleLogout = () => {
+    // CORRIGIDO: Apenas removemos o token. O interceptor fará o resto.
     localStorage.removeItem('admin_token');
-    delete axios.defaults.headers.common['Authorization'];
     setIsLoggedIn(false);
   };
 
