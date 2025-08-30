@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Cria uma instância do axios com configurações padrão
 const api = axios.create({
-  baseURL: 'http://localhost:3001/api' 
+  baseURL: 'https://meu-casamento-backend.onrender.com/api'
 });
 
 // Interceptor que é executado ANTES de cada requisição ser enviada.
