@@ -1,7 +1,7 @@
-// src/App.js - PAINEL DO ADMINISTRADOR (Versão Corrigida)
+// src/App.js - PAINEL DO ADMINISTRADOR (Versão Final Corrigida para Deploy)
 
-import React, { useState, useEffect } from 'react';
-import api from './api/api'; // CORRIGIDO: O caminho agora corresponde à sua estrutura de pastas
+import React, { useState, useEffect, useCallback } from 'react'; // 1. IMPORTAMOS O useCallback
+import api from './api/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import './App.css';
 
@@ -18,10 +18,11 @@ function FinanceiroManager() {
   });
   const [dataFim, setDataFim] = useState(() => new Date().toISOString().split('T')[0]);
 
-  const buscarRelatorio = async () => {
+  // 2. ENVOLVEMOS A FUNÇÃO NO useCallback
+  // Isto garante que a função só é recriada se as suas dependências (dataInicio, dataFim) mudarem.
+  const buscarRelatorio = useCallback(async () => {
     try {
       setLoading(true);
-      // CORRIGIDO: Removida a URL completa, usando apenas o endpoint
       const response = await api.get(`/admin/relatorio-financeiro`, {
         params: {
           data_inicio: dataInicio,
@@ -35,45 +36,33 @@ function FinanceiroManager() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dataInicio, dataFim]); // Dependências da função
 
   useEffect(() => {
     buscarRelatorio();
-  }, [dataInicio, dataFim]);
+    // 3. ADICIONAMOS A FUNÇÃO À LISTA DE DEPENDÊNCIAS DO useEffect
+    // Agora o código segue a regra do React e o aviso desaparece.
+  }, [buscarRelatorio]);
 
   if (loading) return <p>A gerar relatório...</p>;
   if (error) return <p style={{ color: 'red' }}>{error}</p>;
 
   return (
+    // O JSX deste componente permanece o mesmo
     <div>
       <div className="form-container">
         <h3>Filtrar por Período</h3>
         <div className="filtro-periodo">
-          <div>
-            <label>Data de Início</label>
-            <input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
-          </div>
-          <div>
-            <label>Data de Fim</label>
-            <input type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
-          </div>
+          <div><label>Data de Início</label><input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} /></div>
+          <div><label>Data de Fim</label><input type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} /></div>
         </div>
       </div>
       {relatorio && (
         <>
           <div className="cards-resumo">
-            <div className="card">
-              <h4>Faturamento Total</h4>
-              <p>R$ {parseFloat(relatorio.faturamento_total).toFixed(2)}</p>
-            </div>
-            <div className="card">
-              <h4>Vendas Realizadas</h4>
-              <p>{relatorio.total_vendas}</p>
-            </div>
-            <div className="card">
-              <h4>Cadastros Manuais</h4>
-              <p>{relatorio.cadastros_manuais}</p>
-            </div>
+            <div className="card"><h4>Faturamento Total</h4><p>R$ {parseFloat(relatorio.faturamento_total).toFixed(2)}</p></div>
+            <div className="card"><h4>Vendas Realizadas</h4><p>{relatorio.total_vendas}</p></div>
+            <div className="card"><h4>Cadastros Manuais</h4><p>{relatorio.cadastros_manuais}</p></div>
           </div>
           <div className="grafico-container">
             <h3>Vendas por Plano</h3>
@@ -99,20 +88,15 @@ function FinanceiroManager() {
 // --- Componente para Gerir os Clientes (Casais) ---
 function ClientesManager() {
   const [casais, setCasais] = useState([]);
-  const [planos, setPlanos] = useState([]); 
+  const [planos, setPlanos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [novoCliente, setNovoCliente] = useState({
-    nome_completo: '',
-    email: '',
-    senha: '',
-    plano_id: ''
-  });
+  const [novoCliente, setNovoCliente] = useState({ nome_completo: '', email: '', senha: '', plano_id: '' });
 
-  const fetchData = async () => {
+  // CORRIGIDO: Aplicada a mesma lógica de useCallback + useEffect
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      // CORRIGIDO: Removida a URL completa
       const [resCasais, resPlanos] = await Promise.all([
         api.get('/admin/casais'),
         api.get('/admin/planos')
@@ -124,15 +108,14 @@ function ClientesManager() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []); // Array vazio pois a função não depende de nada de fora
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const handlePlanoChange = async (casalId, novoPlanoId) => {
     try {
-      // CORRIGIDO: Removida a URL completa
       await api.put(`/admin/casais/${casalId}/plano`, { plano_id: novoPlanoId });
       fetchData();
     } catch (err) {
@@ -152,7 +135,6 @@ function ClientesManager() {
       return;
     }
     try {
-      // CORRIGIDO: Removida a URL completa
       await api.post('/admin/casais', novoCliente);
       alert('Cliente criado com sucesso!');
       setNovoCliente({ nome_completo: '', email: '', senha: '', plano_id: '' });
@@ -167,6 +149,7 @@ function ClientesManager() {
   if (error) return <p style={{ color: 'red' }}>{error}</p>;
 
   return (
+    // O JSX deste componente permanece o mesmo
     <div>
       <div className="form-container">
         <h3>Adicionar Novo Cliente</h3>
@@ -176,27 +159,14 @@ function ClientesManager() {
           <input name="senha" type="password" value={novoCliente.senha} onChange={handleNovoClienteChange} placeholder="Senha Provisória" required />
           <select name="plano_id" value={novoCliente.plano_id} onChange={handleNovoClienteChange}>
             <option value="">Sem Plano</option>
-            {planos.map(plano => (
-              <option key={plano.id} value={plano.id}>{plano.nome_plano}</option>
-            ))}
+            {planos.map(plano => (<option key={plano.id} value={plano.id}>{plano.nome_plano}</option>))}
           </select>
-          <div className="form-buttons">
-            <button type="submit">Registar Cliente</button>
-          </div>
+          <div className="form-buttons"><button type="submit">Registar Cliente</button></div>
         </form>
       </div>
-
       <h3>Todos os Clientes</h3>
       <table className="admin-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Nome do Casal</th>
-            <th>Email</th>
-            <th>Plano Atual</th>
-            <th>Data de Registo</th>
-          </tr>
-        </thead>
+        <thead><tr><th>ID</th><th>Nome do Casal</th><th>Email</th><th>Plano Atual</th><th>Data de Registo</th></tr></thead>
         <tbody>
           {casais.map(casal => (
             <tr key={casal.id}>
@@ -204,14 +174,9 @@ function ClientesManager() {
               <td>{casal.nome_completo}</td>
               <td>{casal.email}</td>
               <td>
-                <select 
-                  value={casal.plano_id || 'nenhum'} 
-                  onChange={(e) => handlePlanoChange(casal.id, e.target.value)}
-                >
+                <select value={casal.plano_id || 'nenhum'} onChange={(e) => handlePlanoChange(casal.id, e.target.value)}>
                   <option value="nenhum">Sem Plano</option>
-                  {planos.map(plano => (
-                    <option key={plano.id} value={plano.id}>{plano.nome_plano}</option>
-                  ))}
+                  {planos.map(plano => (<option key={plano.id} value={plano.id}>{plano.nome_plano}</option>))}
                 </select>
               </td>
               <td>{new Date(casal.data_criacao).toLocaleDateString('pt-BR')}</td>
@@ -231,10 +196,10 @@ function PlanosManager() {
   const [formData, setFormData] = useState({ nome_plano: '', descricao: '', preco: '', preco_promocional: '', ativo: true });
   const [editId, setEditId] = useState(null);
 
-  const buscarPlanos = async () => {
+  // CORRIGIDO: Aplicada a mesma lógica de useCallback + useEffect
+  const buscarPlanos = useCallback(async () => {
     try {
       setLoading(true);
-      // CORRIGIDO: Removida a URL completa
       const response = await api.get('/admin/planos');
       setPlanos(response.data);
     } catch (err) {
@@ -242,11 +207,11 @@ function PlanosManager() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     buscarPlanos();
-  }, []);
+  }, [buscarPlanos]);
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -255,18 +220,11 @@ function PlanosManager() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const dataToSend = {
-        ...formData,
-        ativo: formData.ativo ? 1 : 0,
-        preco_promocional: formData.preco_promocional || null
-    };
-
+    const dataToSend = { ...formData, ativo: formData.ativo ? 1 : 0, preco_promocional: formData.preco_promocional || null };
     try {
       if (editId) {
-        // CORRIGIDO: Removida a URL completa
         await api.put(`/admin/planos/${editId}`, dataToSend);
       } else {
-        // CORRIGIDO: Removida a URL completa
         await api.post('/admin/planos', dataToSend);
       }
       resetForm();
@@ -278,19 +236,12 @@ function PlanosManager() {
 
   const handleEdit = (plano) => {
     setEditId(plano.id);
-    setFormData({
-      nome_plano: plano.nome_plano,
-      descricao: plano.descricao,
-      preco: plano.preco,
-      preco_promocional: plano.preco_promocional || '',
-      ativo: plano.ativo
-    });
+    setFormData({ nome_plano: plano.nome_plano, descricao: plano.descricao, preco: plano.preco, preco_promocional: plano.preco_promocional || '', ativo: plano.ativo });
   };
 
   const handleDelete = async (id) => {
     if (window.confirm('Tem a certeza que deseja apagar este plano?')) {
       try {
-        // CORRIGIDO: Removida a URL completa
         await api.delete(`/admin/planos/${id}`);
         buscarPlanos();
       } catch (err) {
@@ -308,6 +259,7 @@ function PlanosManager() {
   if (error) return <p style={{ color: 'red' }}>{error}</p>;
 
   return (
+    // O JSX deste componente permanece o mesmo
     <div>
       <div className="form-container">
         <h3>{editId ? 'Editar Plano' : 'Adicionar Novo Plano'}</h3>
@@ -316,10 +268,7 @@ function PlanosManager() {
           <textarea name="descricao" value={formData.descricao} onChange={handleInputChange} placeholder="Descrição"></textarea>
           <input name="preco" type="number" step="0.01" value={formData.preco} onChange={handleInputChange} placeholder="Preço (ex: 299.90)" required />
           <input name="preco_promocional" type="number" step="0.01" value={formData.preco_promocional} onChange={handleInputChange} placeholder="Preço Promocional (opcional)" />
-          <label className="checkbox-label">
-            <input name="ativo" type="checkbox" checked={formData.ativo} onChange={handleInputChange} />
-            Plano Ativo
-          </label>
+          <label className="checkbox-label"><input name="ativo" type="checkbox" checked={formData.ativo} onChange={handleInputChange} />Plano Ativo</label>
           <div className="form-buttons">
             <button type="submit">{editId ? 'Atualizar Plano' : 'Criar Plano'}</button>
             {editId && <button type="button" onClick={resetForm}>Cancelar Edição</button>}
@@ -328,15 +277,7 @@ function PlanosManager() {
       </div>
       <h3>Planos Existentes</h3>
       <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Preço</th>
-            <th>Preço Promocional</th>
-            <th>Ativo</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
+        <thead><tr><th>Nome</th><th>Preço</th><th>Preço Promocional</th><th>Ativo</th><th>Ações</th></tr></thead>
         <tbody>
           {planos.map(plano => (
             <tr key={plano.id}>
@@ -360,13 +301,9 @@ function PlanosManager() {
 // --- Componente do Painel de Admin ---
 function PainelAdmin({ onLogout }) {
   const [view, setView] = useState('clientes');
-
   return (
     <div className="admin-panel">
-      <header className="admin-header">
-        <h1>Painel do Administrador</h1>
-        <button onClick={onLogout} className="logout-button">Sair</button>
-      </header>
+      <header className="admin-header"><h1>Painel do Administrador</h1><button onClick={onLogout} className="logout-button">Sair</button></header>
       <nav className="admin-nav">
         <button onClick={() => setView('clientes')} className={view === 'clientes' ? 'active' : ''}>Clientes</button>
         <button onClick={() => setView('planos')} className={view === 'planos' ? 'active' : ''}>Planos</button>
@@ -391,18 +328,10 @@ function AdminLoginForm({ onLoginSuccess }) {
     event.preventDefault();
     setError('');
     try {
-      // CORRIGIDO: Removida a URL completa
-      const response = await api.post('/login', {
-        email: email,
-        senha: password,
-      });
-
+      const response = await api.post('/login', { email: email, senha: password });
       if (response.data.is_admin) {
         const token = response.data.token;
-        // CORRIGIDO: Usando a chave correta
         localStorage.setItem('admin_token', token);
-        // REMOVIDO: A linha abaixo é agora desnecessária, o interceptor trata disto
-        // api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
         onLoginSuccess();
       } else {
         setError('Acesso negado. Esta área é apenas para administradores.');
@@ -417,14 +346,8 @@ function AdminLoginForm({ onLoginSuccess }) {
     <div className="login-container">
       <form onSubmit={handleSubmit} className="login-form">
         <h2>Login do Administrador</h2>
-        <div className="input-group">
-          <label htmlFor="email">Email</label>
-          <input type="email" id="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </div>
-        <div className="input-group">
-          <label htmlFor="password">Senha</label>
-          <input type="password" id="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </div>
+        <div className="input-group"><label htmlFor="email">Email</label><input type="email" id="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+        <div className="input-group"><label htmlFor="password">Senha</label><input type="password" id="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
         {error && <p className="error-message">{error}</p>}
         <button type="submit">Entrar</button>
       </form>
@@ -437,7 +360,6 @@ function AdminLoginForm({ onLoginSuccess }) {
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-  // CORRIGIDO: A verificação inicial agora é mais simples
   useEffect(() => {
     const token = localStorage.getItem('admin_token');
     if (token) {
@@ -450,7 +372,6 @@ function App() {
   };
 
   const handleLogout = () => {
-    // CORRIGIDO: Apenas removemos o token. O interceptor fará o resto.
     localStorage.removeItem('admin_token');
     setIsLoggedIn(false);
   };
